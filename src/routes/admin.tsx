@@ -85,6 +85,7 @@ function AdminDashboard() {
             CrowdLevel.PACKED,
           ]),
           userId: user.id,
+          persist: false,
         });
       }
       // 2. simulated ground-truth verification events

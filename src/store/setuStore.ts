@@ -110,6 +110,8 @@ export const setuActions = {
     locationVerified?: boolean;
     distanceMeters?: number | null;
     queued?: boolean;
+    /** false for simulated reports, which must never reach the shared database. */
+    persist?: boolean;
   }) {
     const userId = input.userId ?? CURRENT_USER_ID;
     const report: CrowdReport = {
@@ -131,7 +133,7 @@ export const setuActions = {
           ? state.points + POINTS_PER_REPORT
           : state.points,
     });
-    persistReportToDb(report);
+    if (input.persist !== false) persistReportToDb(report);
     return report;
   },
 

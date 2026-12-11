@@ -66,11 +66,11 @@ function ReportCrowd() {
   const [submitting, setSubmitting] = useState(false);
   const [emptySeats, setEmptySeats] = useState<string>("");
 
-  // Camera & AI scanning state
+  // Simulated camera scan state
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scanning, setScanning] = useState(false);
-  const [aiRecommendation, setAiRecommendation] = useState<string>("");
+  const [scanResult, setScanResult] = useState<string>("");
 
   const train = TRAINS.find((t) => t.id === selectedTrainId) ?? TRAINS[0]!;
   const trust = trustScores[CURRENT_USER_ID] ?? 1;
@@ -79,10 +79,17 @@ function ReportCrowd() {
 
   // Start mobile camera stream on mount safely
   useEffect(() => {
+    let stream: MediaStream | null = null;
+    let cancelled = false;
     if (typeof window !== "undefined" && navigator?.mediaDevices?.getUserMedia) {
       navigator.mediaDevices
         .getUserMedia({ video: { facingMode: "environment" } })
-        .then((stream) => {
+        .then((s) => {
+          if (cancelled) {
+            s.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          stream = s;
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
           }
@@ -91,6 +98,10 @@ function ReportCrowd() {
           console.error("Camera access error:", err);
         });
     }
+    return () => {
+      cancelled = true;
+      stream?.getTracks().forEach((t) => t.stop());
+    };
   }, []);
 
   async function handleAICameraScan() {
@@ -111,12 +122,13 @@ function ReportCrowd() {
 
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    // Simple pixel variation analysis to make the demo reactive to the environment
+    // Simulation only: nothing is detected. A sample result is picked from
+    // image brightness and chance, and is never used as a crowd report.
     const frameData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     let totalBrightness = 0;
     const data = frameData.data;
-    
-    // Sample every 200th pixel for performance
+
+    // Sample every 200th byte for performance
     let samples = 0;
     for (let i = 0; i < data.length; i += 200) {
       totalBrightness += (data[i] + data[i+1] + data[i+2]) / 3;
@@ -124,30 +136,21 @@ function ReportCrowd() {
     }
     const avgBrightness = totalBrightness / (samples || 1);
 
-    // Simulate intelligent dynamic level assignment based on lighting/framing or randomness
     setTimeout(() => {
-      let simulatedLevel: CrowdLevel;
-      let recommendationText: string;
-
       const randomFactor = Math.random();
+      let sample: CrowdLevel;
       if (avgBrightness < 60 || randomFactor < 0.35) {
-        simulatedLevel = CrowdLevel.COMFORTABLE;
-        recommendationText = "Low density detected. Ample standing space and empty seats available nearby.";
+        sample = CrowdLevel.COMFORTABLE;
       } else if (randomFactor < 0.75) {
-        simulatedLevel = CrowdLevel.CROWDED;
-        recommendationText = "Moderate crowd density observed in aisle. Standing room only.";
+        sample = CrowdLevel.CROWDED;
       } else {
-        simulatedLevel = CrowdLevel.PACKED;
-        recommendationText = "High surge density detected! Recommendation: Move towards adjacent coach for space.";
+        sample = CrowdLevel.PACKED;
       }
+      const text = `Sample result: ${CROWD_LEVEL_LABELS[sample]}. This is a simulation, so choose the actual level below.`;
 
-      setLevel(simulatedLevel);
-      setAiRecommendation(recommendationText);
+      setScanResult(text);
       setScanning(false);
-      
-      toast.success("AI Camera Surge Scan Complete!", {
-        description: recommendationText,
-      });
+      toast("Simulated scan complete", { description: text });
     }, 1000);
   }
 
@@ -299,16 +302,16 @@ function ReportCrowd() {
         </div>
       </section>
 
-      {/* MOBILE CAMERA SURGE DETECTION SCANNER SECTION */}
+      {/* SIMULATED CAMERA SCAN: demo only */}
       <section className="card-surface p-4 space-y-3 border-primary/40 bg-primary/5">
         <div className="flex items-center gap-2">
           <Camera className="size-5 text-primary" />
           <h2 className="text-sm font-bold uppercase tracking-wider text-primary">
-            AI Mobile Camera Surge Detection
+            Camera Crowd Scan (Simulation)
           </h2>
         </div>
         <p className="text-xs text-muted-foreground">
-          Point your phone camera at the coach aisle or crowd to automatically evaluate density levels and get recommendations.
+          A preview of a planned feature. It does not detect people or measure crowding, and it does not change your report.
         </p>
 
         <div className="relative overflow-hidden rounded-xl border border-border bg-black aspect-video flex items-center justify-center">
@@ -333,15 +336,15 @@ function ReportCrowd() {
             </>
           ) : (
             <>
-              <RefreshCw className="size-4" /> Scan Crowd with Camera
+              <RefreshCw className="size-4" /> Run Simulated Scan
             </>
           )}
         </button>
 
-        {aiRecommendation && (
+        {scanResult && (
           <div className="p-3 bg-background rounded-lg border border-border text-xs">
-            <span className="font-bold text-primary">AI Suggestion: </span>
-            {aiRecommendation}
+            <span className="font-bold text-primary">Simulated: </span>
+            {scanResult}
           </div>
         )}
       </section>
@@ -444,7 +447,8 @@ function ReportCrowd() {
       </button>
 
       <HonestyNote>
-        Reports are stored in this prototype's memory only. Trust scores come
+        Reports are saved to a shared Supabase database, including your approximate
+        distance from the nearest station. Trust scores come
         from simulated verification, not live staff checkpoints. Seat totals
         are fixed per-class estimates, not measured per coach. Reports
         farther from a station carry proportionally less weight — this is a

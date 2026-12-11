@@ -4,7 +4,7 @@ SETU is a web prototype that helps suburban train passengers decide where and wh
 
 Built for the Smart India Hackathon, using the Mumbai Central Line as its demo setting.
 
-**Live demo:** https://setu-coach-calm.lovable.app
+**Live demo:** https://setu-coach-calm.vercel.app
 
 > **Prototype notice:** Train schedules, upcoming-train occupancy, user profiles and trust verification are demo data or simulations. SETU has no live railway feed and no trained crowd-detection model.
 

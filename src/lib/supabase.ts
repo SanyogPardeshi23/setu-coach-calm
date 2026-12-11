@@ -1,6 +1,7 @@
 // src/lib/supabase.ts
 import { createClient } from "@supabase/supabase-js";
 import type { CrowdReport } from "@/engine/decayWeightedEngine";
+import { clampTrust, DEFAULT_TRUST_SCORE } from "@/engine/trustEngine";
 
 const SUPABASE_URL = "https://lwegdllfemsveabukjtq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_Dl_eIBgwKwX3HIrfJlwKfA_49VZNYlb";
@@ -64,7 +65,10 @@ export async function fetchReportsFromDb(
       level: row.level,
       timestamp: row.timestamp,
       userId: row.user_id,
-      userTrustScore: row.user_trust_score,
+      // Rows can be inserted by anyone with the public key, so never trust the score as stored.
+      userTrustScore: Number.isFinite(row.user_trust_score)
+        ? clampTrust(row.user_trust_score)
+        : DEFAULT_TRUST_SCORE,
       locationVerified: row.location_verified ?? undefined,
       distanceMeters: row.distance_meters ?? undefined,
     }));

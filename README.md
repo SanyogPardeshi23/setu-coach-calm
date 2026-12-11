@@ -95,9 +95,8 @@ src/
 
 ## Known limitations
 
-- **Camera scan is a placeholder.** The scan on the report page picks a level from image brightness and chance. It does not detect people or seats.
+- **Camera scan is simulated.** It shows a sample result and does not detect people or seats. It does not change your report.
 - **No authentication.** All visitors share one demo user ID, so history can include other people's reports. The admin page is open to everyone.
-- **Simulation writes to the shared database.** Reports generated on the admin page are saved alongside real ones and appear for other users.
 - **Local state.** Points and trust scores reset when the page is reloaded.
 - **Location checks are easy to spoof** and use approximate station coordinates.
 
